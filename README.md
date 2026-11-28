@@ -80,8 +80,8 @@ control de roles y gestión de pedidos.
 # Credenciales ficticias de prueba
 (Usuarios de ejemplo creados previamente en la base de datos para pruebas y defensa; no se usan contraseñas compartidas ni datos sensibles reales).
 
-Cliente: cliente.demo@ejemplo.test / ClienteDemo#2026
-Administrador: admin.demo@ejemplo.test / AdminDemo#2026
+	Cliente: cliente.demo@ejemplo.test / ClienteDemo#2026
+	Administrador: admin.demo@ejemplo.test / AdminDemo#2026
 
 
 ## Prueba / Escenario	Pasos resumidos	Resultado esperado	Resultado obtenido
