@@ -1,4 +1,6 @@
 const mongoose = require('mongoose');
+
+const Usuario = require('../models/user.model')
 const Contador = require('../models/contador.model');
 const Pedido = require('../models/pedido.model');
 const Product = require('../models/producto.model');
@@ -68,7 +70,6 @@ class PedidoController {
                     {
                         $inc: { 'stock.$.cantidad': -cantidad }
                     },
-                    { new: true }
                 );
 
                 if (!productoActualizado) {
@@ -122,7 +123,7 @@ class PedidoController {
             const filtro = {};
             const usuarioId = req.user?.id || req.user?._id;
 
-            if (req.user && req.user.rol !== 'admin' && usuarioId) {
+            if (req.user && req.user.rol !== 'ADMINISTRADOR' && usuarioId) {
                 filtro.usuario = usuarioId;
             } else if (req.query?.usuario && mongoose.Types.ObjectId.isValid(req.query.usuario)) {
                 filtro.usuario = req.query.usuario;
@@ -245,3 +246,5 @@ class PedidoController {
 }
 
 module.exports = new PedidoController();
+
+//CAMBIAR ROL !== ADMIN POR ------>>rolActual !== "ADMINISTRADOR"

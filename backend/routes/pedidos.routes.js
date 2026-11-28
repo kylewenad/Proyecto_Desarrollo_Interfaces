@@ -10,12 +10,12 @@ ruta.post('/crearPedido', verificarToken, PedidoController.crearPedido);
 
 //Ver todos los pedidos
 ruta.get('/', verificarToken, PedidoController.obtenerPedidos);
-ruta.get('/idPedido/:idPedido', verificarToken, PedidoController.obtenerPedidoPorId);
+ruta.get('/idPedido/:id', verificarToken, PedidoController.obtenerPedidoPorId);
 
 //Modificar pedidos
-ruta.post('/actualizarEstado/:idPedido', verificarToken, PedidoController.actualizarEstadoPedido);
+ruta.post('/actualizarEstado/:id', verificarToken, PedidoController.actualizarEstadoPedido);
 
 //Eliminar pedido
-ruta.post('/eliminarPedido/:idPedido', verificarToken, PedidoController.eliminarPedido);
+ruta.post('/eliminarPedido/:id', verificarToken, PedidoController.eliminarPedido);
 
 module.exports = ruta;
