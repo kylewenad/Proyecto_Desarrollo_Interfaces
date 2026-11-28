@@ -31,7 +31,7 @@ export default function Login() {
     if (usuarioGuardado?.rol === "ADMINISTRADOR") {
       navigate("/Admin");
     } else {
-      navigate("/Cart");
+      navigate("/Profile");
     }
   };
 

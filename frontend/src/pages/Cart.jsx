@@ -1,40 +1,53 @@
 import '../styles/cart.css'
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 export default function Cart() {
   const navigate = useNavigate();
+  const { token, user } = useAuth();
 
   const [productos, setProductos] = useState(() => {
     const carritoGuardado = localStorage.getItem("carrito");
-    return carritoGuardado ? JSON.parse(carritoGuardado) : []; // Si carrito tiene datos los usamos si no array vacio
+    return carritoGuardado ? JSON.parse(carritoGuardado) : []; // Si carrito tiene datos los usamos, si no, array vacio
   });
+
+  const [pagando, setPagando] = useState(false);
+  const [errorPago, setErrorPago] = useState("");
 
   // Guardar los cambios del carrito
   useEffect(() => {
     localStorage.setItem("carrito", JSON.stringify(productos));
   }, [productos]);
 
+  const obtenerClaveProducto = (producto, index) =>
+    `${producto.id ?? producto._id ?? "prod"}-${producto.talla ?? index}`
+
   // Aumentar o reducir cantidad
-  const cambiarCantidad = (id, cambio) => {
+  const cambiarCantidad = (claveObjetivo, cambio) => {
+    setErrorPago("");
     setProductos((actuales) =>
-      actuales
-        .map((producto) => {
-          if (producto.id === id) {
-            return {
-              ...producto,
-              cantidad: Math.max(1, (producto.cantidad || 1) + cambio),
-            };
-          }
-          return producto;
-        })
+      actuales.map((producto, index) => {
+        const claveActual = obtenerClaveProducto(producto, index);
+        if (claveActual === claveObjetivo) {
+          return {
+            ...producto,
+            cantidad: Math.max(1, Number(producto.cantidad || 1) + cambio),
+          };
+        }
+        return producto;
+      })
     );
   };
 
   // Eliminar producto
-  const eliminarProducto = (id) => {
+  const eliminarProducto = (claveObjetivo) => {
+    setErrorPago("");
     setProductos((actuales) =>
-      actuales.filter((producto) => producto.id !== id)
+      actuales.filter(
+        (producto, index) =>
+          obtenerClaveProducto(producto, index) !== claveObjetivo
+      )
     );
   };
 
@@ -45,6 +58,74 @@ export default function Cart() {
     0
   );
 
+  //Pagar carrito
+  const handlePagar = async () => {
+    setErrorPago("");
+
+    const authToken = token || localStorage.getItem("token");
+    if (!authToken && !user) {
+      navigate("/login");
+      return;
+    }
+
+    if (productos.length === 0) {
+      setErrorPago("Tu carrito está vacío.");
+      return;
+    }
+
+    const productosFormateados = productos.map((item) => ({
+      producto: Number(item._id ?? item.id),
+      talla: Number(item.talla),
+      cantidad: Number(item.cantidad || 1),
+    }));
+
+    const hayDatosInvalidos = productosFormateados.some(
+      (p) =>
+        !Number.isFinite(p.producto) ||
+        p.producto <= 0 ||
+        !Number.isFinite(p.talla) ||
+        p.talla <= 0 ||
+        !Number.isFinite(p.cantidad) ||
+        p.cantidad <= 0
+    );
+
+    if (hayDatosInvalidos) {
+      setErrorPago(
+        "Hay algún producto en el carrito con ID, talla o cantidad no válidos."
+      );
+      return;
+    }
+
+    setPagando(true);
+    try {
+      const res = await fetch("/api/pedidos/crearPedido", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        },
+        body: JSON.stringify({
+          productos: productosFormateados,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          data.error || data.mensaje || "No se pudo completar el pedido."
+        );
+      }
+
+      localStorage.removeItem("carrito");
+      setProductos([]);
+      navigate("/pedidos");
+    } catch (err) {
+      setErrorPago(err.message);
+    } finally {
+      setPagando(false);
+    }
+  };
+
   return (
     <div className="carrito-container">
       <h1>Mi carrito</h1>
@@ -54,56 +135,67 @@ export default function Cart() {
         <div className="carrito-vacio">
           <h2>Tu carrito está vacío</h2>
           <p>¡Todavía no has añadido ningún zapato!</p>
-          <button onClick={() => navigate("/Products")}>
+          <button type="button" onClick={() => navigate("/Products")}>
             Descubrir productos
           </button>
         </div>
       ) : (
         <>
           <div className="carrito-lista">
-            {productos.map((producto) => (
-              <div className="carrito-producto" key={producto.id}>
-                <img
-                  src={producto.imagen}
-                  alt={producto.nombre}
-                  className="carrito-imagen"
-                />
+            {productos.map((producto, index) => {
+              const clave = obtenerClaveProducto(producto, index);
 
-                <div className="carrito-info">
-                  <h3>{producto.nombre}</h3>
+              return (
+                <div className="carrito-producto" key={clave}>
+                  {producto.imagen && (
+                    <img
+                      src={producto.imagen}
+                      alt={producto.nombre}
+                      className="carrito-imagen"
+                    />
+                  )}
 
-                  <p>Talla: {producto.talla}</p>
-                  <p>Color: {producto.color}</p>
+                  <div className="carrito-info">
+                    <h3>{producto.nombre}</h3>
 
-                  <strong>
-                    {Number(producto.precio).toFixed(2)} €
-                  </strong>
+                    <p>Talla: {producto.talla}</p>
 
-                  <div className="carrito-cantidad">
-                    <button
-                      onClick={() => cambiarCantidad(producto.id, -1)}
-                    >
-                      −
-                    </button>
+                    <strong>
+                      {Number(producto.precio || 0).toFixed(2)} €
+                    </strong>
 
-                    <span>{producto.cantidad || 1}</span>
+                    <div className="carrito-cantidad">
+                      <button
+                        type="button"
+                        onClick={() => cambiarCantidad(clave, -1)}
+                        disabled={pagando}
+                      >
+                        −
+                      </button>
 
-                    <button
-                      onClick={() => cambiarCantidad(producto.id, 1)}
-                    >
-                      +
-                    </button>
+                      <span>{producto.cantidad || 1}</span>
 
-                    <button
-                      className="eliminar"
-                      onClick={() => eliminarProducto(producto.id)}
-                    >
-                      Eliminar
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => cambiarCantidad(clave, 1)}
+                        disabled={pagando}
+                      >
+                        +
+                      </button>
+
+                      <button
+                        type="button"
+                        className="eliminar"
+                        onClick={() => eliminarProducto(clave)}
+                        disabled={pagando}
+                      >
+                        Eliminar
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="carrito-resumen">
@@ -114,50 +206,22 @@ export default function Cart() {
               <strong>{total.toFixed(2)} €</strong>
             </div>
 
+            {errorPago && <p className="carrito-error">{errorPago}</p>}
+
             <button
+              type="button"
               className="boton-pagar"
-              onClick={() => {
-                const usuario = JSON.parse(localStorage.getItem("usuario"));
-
-                // Comprobar si ha iniciado sesión
-                if (!usuario) {
-                  navigate("/login");
-                  return;
-                }
-
-                // Crear pedido
-                const nuevoPedido = {
-                  id: Date.now(),
-                  usuario: usuario.email || usuario.nombre,
-                  productos: productos,
-                  estado: "Pendiente",
-                  fecha: new Date().toLocaleDateString(),
-                  total: total
-                };
-
-                const pedidosGuardados =
-                  JSON.parse(localStorage.getItem("pedidos")) || [];
-
-                pedidosGuardados.push(nuevoPedido);
-
-                localStorage.setItem(
-                  "pedidos",
-                  JSON.stringify(pedidosGuardados)
-                );
-
-                localStorage.removeItem("carrito");
-                setProductos([]);
-
-                navigate("/pedidos");
-              }}
-
+              onClick={handlePagar}
+              disabled={pagando}
             >
-              Pagar
+              {pagando ? "Procesando pedido..." : "Pagar"}
             </button>
 
             <button
+              type="button"
               className="boton-comprar"
               onClick={() => navigate("/Products")}
+              disabled={pagando}
             >
               Seguir comprando
             </button>

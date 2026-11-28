@@ -8,7 +8,7 @@ const pedidoSchema = new mongoose.Schema({
     },
     usuario: {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'Usuario',
+        ref: 'usuario',
         required: true
     },
     productos: [
@@ -46,4 +46,6 @@ const pedidoSchema = new mongoose.Schema({
     }
 }, { timestamps: true });
 
-module.exports = mongoose.model('Pedido', pedidoSchema);
+const Pedido = mongoose.model('pedido', pedidoSchema);
+
+module.exports = Pedido;

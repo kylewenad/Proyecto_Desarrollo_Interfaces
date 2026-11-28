@@ -33,7 +33,7 @@ mongoose.connect('mongodb://localhost:27017/zapstep_db')
 
     //Comprobar que los productos existen en la base de datos, en caso contrario, cargarlos.
         const productsExist = await Producto.findOne();
-        console.log(productsExist)
+        
         if (productsExist === null) {
             await Producto.insertMany(productos);
             console.log("Productos cargados");
@@ -42,7 +42,7 @@ mongoose.connect('mongodb://localhost:27017/zapstep_db')
         }
 
     //Comprobar que los tickets existen en la base de datos, en caso contrario, cargarlos.
-       /* const ticketExist = await Ticket.findOne();
+       const ticketExist = await Ticket.findOne();
 
         if(!ticketExist){
 
@@ -56,7 +56,7 @@ mongoose.connect('mongodb://localhost:27017/zapstep_db')
         
         }else{
             console.log("Los tickets estan cargados en la base de datos.")
-        }*/
+        }
 
     })
 
