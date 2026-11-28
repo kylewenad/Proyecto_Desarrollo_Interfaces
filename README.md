@@ -5,25 +5,26 @@ Aplicación web desarrollada con **React**, **Node.js / Express** y **MongoDB** 
 control de roles y gestión de pedidos.
 
 ## Estructura del proyecto
-├── backend/
-│   ├── config/         # Conexión a BD
-│   ├── controllers/    # Lógica de negocio (pedidos, tickets, usuarios, productos)
-│   ├── data/           # Productos y Tickets
-│   ├── middlewares/    # Verificación de token JWT, roles y propiedad de recursos
-│   ├── models/         # Esquemas de Mongoose
-│   ├── routes/         # Definición de endpoints REST y anotaciones OpenAPI
-│   └─── index.js       # Punto de entrada del servidor Express
-└── frontend/
-    ├── src/
-    │   ├── assets/     # Imagnes, logos de la web
-    │   ├── components/ # Componentes reutilizables
-    │   ├── context/    # Estado global (como AuthContext)
-    │   ├── routes/     # Rutas de la web
-    │   ├── sevices/    # Api Rest
-    │   ├── pages/      # Vistas principales (catálogo, perfil, admin, tickets)
-    │   ├── styles/     # Hojas de estilo CSS
-    │   └── App.jsx     # Rutas y estructura principal
-    └── package.json
+
+	├── backend/
+	│   ├── config/         # Conexión a BD
+	│   ├── controllers/    # Lógica de negocio (pedidos, tickets, usuarios, productos)
+	│   ├── data/           # Productos y Tickets
+	│   ├── middlewares/    # Verificación de token JWT, roles y propiedad de recursos
+	│   ├── models/         # Esquemas de Mongoose
+	│   ├── routes/         # Definición de endpoints REST y anotaciones OpenAPI
+	│   └─── index.js       # Punto de entrada del servidor Express
+	└── frontend/
+	    ├── src/
+	    │   ├── assets/     # Imagnes, logos de la web
+	    │   ├── components/ # Componentes reutilizables
+	    │   ├── context/    # Estado global (como AuthContext)
+	    │   ├── routes/     # Rutas de la web
+	    │   ├── sevices/    # Api Rest
+	    │   ├── pages/      # Vistas principales (catálogo, perfil, admin, tickets)
+	    │   ├── styles/     # Hojas de estilo CSS
+	    │   └── App.jsx     # Rutas y estructura principal
+	    └── package.json
         
 ## URLs
 * **Frontend temporal:** `https://localhost:5173/`
@@ -83,29 +84,31 @@ Cliente: cliente.demo@ejemplo.test / ClienteDemo#2026
 Administrador: admin.demo@ejemplo.test / AdminDemo#2026
 
 
-#	Prueba / Escenario	Pasos resumidos	Resultado esperado	Resultado obtenido
----------------------------------------->> REVISARRR
+## Prueba / Escenario	Pasos resumidos	Resultado esperado	Resultado obtenido
 
-01	Registro de cliente	Registrar un usuario nuevo desde el formulario público
-    Se crea el usuario con contraseña hasheada y rol CLIENTE	
-    OK — Usuario creado con rol CLIENTE
-
-02	Apertura y consulta de ticket	Iniciar sesión como cliente, crear un ticket y recargar la lista
-    El ticket se guarda con estado inicial ABIERTO y aparece en sus tickets
-    OK — Ticket persistido y visible
-
-03	Respuesta y cambio de estado (ADMINISTRADOR)
-    Entrar como Administrador, responder el ticket y cambiar estado/prioridad
-    Se guarda la respuesta con autor/fecha y el cliente ve el historial actualizado
-    OK — Historial y estado actualizados
-05	Acceso denegado a ticket ajeno
-    Con sesión de Cliente A, intentar consultar o modificar un ticket de Cliente B
-    El backend deniega la operación (403 / 401)	OK — Acceso bloqueado por el servidor
-06	Acceso denegado a rutas de administración
-    Con sesión de Cliente, intentar acceder al panel o endpoints de administrador
-    El backend rechaza la petición por falta de permisos	OK — Petición rechazada (403)
-07	CRUD temático y diseño responsive
-    Crear, editar y eliminar/desactivar un producto;
-    probar filtros en vista móvil
-    Los cambios persisten en MongoDB y la interfaz se adapta sin cortes	
-    OK — CRUD y responsive verificados
+	01	Registro de cliente	Registrar un usuario nuevo desde el formulario público
+	    Se crea el usuario con contraseña hasheada y rol CLIENTE	
+	    OK — Usuario creado con rol CLIENTE
+	
+	02	Apertura y consulta de ticket	Iniciar sesión como cliente, crear un ticket y recargar la lista
+	    El ticket se guarda con estado inicial ABIERTO y aparece en sus tickets
+	    OK — Ticket persistido y visible
+	
+	03	Respuesta y cambio de estado (ADMINISTRADOR)
+	    Entrar como Administrador, responder el ticket y cambiar estado/prioridad
+	    Se guarda la respuesta con autor/fecha y el cliente ve el historial actualizado
+	    OK — Historial y estado actualizados
+		
+	04	Acceso denegado a ticket ajeno
+	    Con sesión de Cliente A, intentar consultar o modificar un ticket de Cliente B
+	    El backend deniega la operación (403 / 401)	OK — Acceso bloqueado por el servidor
+		
+	05	Acceso denegado a rutas de administración
+	    Con sesión de Cliente, intentar acceder al panel o endpoints de administrador
+	    El backend rechaza la petición por falta de permisos	OK — Petición rechazada (403)
+		
+	06	CRUD temático y diseño responsive
+	    Crear, editar y eliminar/desactivar un producto;
+	    probar filtros en vista móvil
+	    Los cambios persisten en MongoDB y la interfaz se adapta sin cortes	
+	    OK — CRUD y responsive verificados
