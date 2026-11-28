@@ -1,11 +1,17 @@
 import '../styles/Admin.css'
 import { useEffect, useState } from "react";
+import { useAuth} from "../context/AuthContext"
 
 export default function Admin() {
-    //creamos los estados 
-    const [consultas, setConsultas] = useState([]);//sirve para guardar los mensajes de los usarios
-    const [pedidos, setPedidos] = useState([]);//sirve para guardar los pedidos realizados 
-    const [estadosTemporales, setEstadosTemporales] = useState({});//Sirve para guardar temporalmente los nuevos estados que el administrador selecciona para los pedidos, antes de pulsar el botón de guardar.
+
+    //Validación de sesión de administrador mediante token
+    const { token } = useAuth();
+    
+    const [pedidos, setPedidos] = useState([]);
+    const [estadosTemporales, setEstadosTemporales] = useState({});
+    
+    const [tickets, setTickets] = useState([]);
+    const [cambiosTicket, setCambiosTicket] = useState({});
 
     // Cargar consultas y pedidos
     useEffect(() => {

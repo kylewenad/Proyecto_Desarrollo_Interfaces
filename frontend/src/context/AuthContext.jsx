@@ -10,11 +10,17 @@ export function AuthProvider({ children }) {//contendor que proporciona los dato
   const [token, setToken] = useState(null);
 
   useEffect(() => { //para recuperar la sesión
+    try {
     const savedUser = localStorage.getItem("user");//buscamos si existe dato user en el almacenamiento
     const savedToken = localStorage.getItem("token");
     if (savedUser) setUser(JSON.parse(savedUser));//comprobar si existe el usuario
     if (savedToken) setToken(savedToken);
-  }, []);
+  } catch (error) {
+    console.error("Error al leer sesión de localStorage:", error);
+    localStorage.removeItem("user");
+    localStorage.removeItem("token");
+  }
+}, []);
 
   const login = async (email, password) => {
     try {

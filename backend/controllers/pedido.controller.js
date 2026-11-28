@@ -245,3 +245,5 @@ class PedidoController {
 }
 
 module.exports = new PedidoController();
+
+//CAMBIAR ROL !== ADMIN POR ------>>rolActual !== "ADMINISTRADOR"

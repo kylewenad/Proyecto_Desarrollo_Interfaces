@@ -1,9 +1,28 @@
 const mongoose = require('mongoose');
 const Ticket = require('../models/ticket.model');
 const Usuario = require('../models/user.model');
+const Contador = require('../models/contador.model');
 
+
+const CATEGORIAS_VALIDAS =  [
+                'PEDIDOS',
+                'DEVOLUCIONES',
+                'PAGOS',
+                'CUENTA',
+                'PRODUCTOS',
+                'OTROS'
+            ];
 const ESTADOS_VALIDOS = ['ABIERTO', 'EN_PROGRESO', 'RESUELTO', 'CERRADO'];
 const PRIORIDADES_VALIDAS = ['BAJA', 'MEDIA', 'ALTA', 'URGENTE'];
+
+async function obtenerSiguienteId(nombreSecuencia) {
+    const contador = await Contador.findOneAndUpdate(
+        { _id: nombreSecuencia },
+        { $inc: { seq: 1 } },
+        { new: true, upsert: true }
+    );
+    return contador.seq;
+}
 
 class TicketController{
 
@@ -26,15 +45,14 @@ class TicketController{
                 return res.status(401).json({ error: 'No se pudo obtener datos del cliente.' });
             }
 
-            const lastTicket = await Ticket.findOne().sort({ idTicket: -1 }).select("idTicket");
-            const nextIdTicket = lastTicket?.idTicket ? lastTicket.idTicket + 1 : 1;
+          const nextIdTicket = await obtenerSiguienteId('ticket');
 
             const ticket = new Ticket({
                 idTicket: nextIdTicket, 
                 cliente: userId,
                 email: emailCliente,
                 subject: subject,
-                category: category.trim().toUpperCase(),
+                category: category.toUpperCase(),
                 messages: [
                     {
                         sender: userId,
