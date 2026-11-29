@@ -11,7 +11,6 @@ ruta.post('/crearTicket', verificarToken, ticketController.crearTicket);
 //Obtener tickets
 ruta.get('/', verificarToken, ticketController.findAll);
 ruta.get('/idTicket/:id', verificarToken, ticketController.findByIdTicket);
-ruta.get('/filtrar', verificarToken, ticketController.filtrarTickets);
 
 //Modificar tickets
 ruta.post('/agregarMensaje', verificarToken, ticketController.addMessage);

@@ -104,6 +104,11 @@ const ticketSchema = new mongoose.Schema(
             ],
             default: 'ABIERTO'
         },
+        empleado: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: "usuario",
+            default: null,
+        },
 
         messages: {
             type: [messageSchema],
