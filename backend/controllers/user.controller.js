@@ -7,15 +7,15 @@ const ROLES = ["CLIENTE", "EMPLEADO", "ADMINISTRADOR"];
 
 class UsuarioController{
     
+    //Solo el administrador puede ver a todos los usuarios 
     async findAll (req, res) {
         
         try {
-               
+              
             const rolActual = req.user.rol;
             
-            if(rolActual !== "ADMINISTRADOR"){
-                return res.status(400).json({error: "Debes ser administrador."})
-            }
+            if(rolActual !== "ADMINISTRADOR"){ return res.status(400).json({error: "Debes ser administrador."})}
+            if(rolActual === "ADMINISTRADOR") {
             
             const resultado = await Usuario.find();
                   
@@ -24,13 +24,12 @@ class UsuarioController{
                     total: resultado.length,
                     resultados: resultado
                 });
-                
+               } 
             } catch (error) {
                 console.error('Fallo al buscar los Usuarios:', error);
                 return res.status(500).json({ error: 'Error interno del servidor al buscar los usuarios.' });
             }
         };
-    
     
     //Crear usuario
     async signUp(req,res)  {
@@ -131,8 +130,7 @@ class UsuarioController{
         } 
 
     }
-        
-             
+                     
      //Obtener Datos de usuario    
     async getProfile(req, res){
 
@@ -156,7 +154,6 @@ class UsuarioController{
         }
     }
     
-
     //Eliminar usuario
      async deleteUser(req, res){
 
@@ -171,8 +168,6 @@ class UsuarioController{
             if(!username){
                 return res.status(400).json({error: "El nombre de usuario es obligatorio."})
             }
-            
-            
             
             // Evitar que el administrador autenticado se elimine a sí mismo
             if (req.user.username && req.user.username === username.trim()) {
@@ -193,8 +188,8 @@ class UsuarioController{
         
         } catch (error) {
             
-            console.error("Error al eliminar usuario:", error);
             return res.status(500).json({error: "Error al eliminar usuario."});
+        
         }
         
     }

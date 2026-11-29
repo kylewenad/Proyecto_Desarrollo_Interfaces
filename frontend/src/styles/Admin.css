@@ -53,6 +53,16 @@
     box-shadow: 0 0 20px rgba(212,175,55,0.15);
 }
 
+.contact-form input,
+.textarea {
+  padding: 14px;
+  background-color: #252525;
+  border: 1px solid #444;
+  border-radius: 8px;
+  color: white;
+  font-size: 1rem;
+}
+
 /* TÍTULOS */
 
 .pedido-admin-card h3,

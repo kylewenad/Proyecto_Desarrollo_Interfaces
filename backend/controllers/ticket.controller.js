@@ -1,17 +1,10 @@
 const mongoose = require('mongoose');
+
 const Ticket = require('../models/ticket.model');
 const Usuario = require('../models/user.model');
 const Contador = require('../models/contador.model');
 
-
-const CATEGORIAS_VALIDAS =  [
-                'PEDIDOS',
-                'DEVOLUCIONES',
-                'PAGOS',
-                'CUENTA',
-                'PRODUCTOS',
-                'OTROS'
-            ];
+const CATEGORIAS_VALIDAS =  ['PEDIDOS', 'DEVOLUCIONES', 'PAGOS', 'CUENTA', 'PRODUCTOS', 'OTROS'];
 const ESTADOS_VALIDOS = ['ABIERTO', 'EN_PROGRESO', 'RESUELTO', 'CERRADO'];
 const PRIORIDADES_VALIDAS = ['BAJA', 'MEDIA', 'ALTA', 'URGENTE'];
 
@@ -84,71 +77,90 @@ class TicketController{
     };
 
 // Mostrar tickets (todos para personal, solo propios para CLIENTE)
-    async findAll (req, res) {
-        try {
-            const filtro = {};
+    async findAll(req, res) {
+    try {
+        const filtro = {}; // Para buscar por rol de Cliente o Empleado
+        const rolActual = req.user.rol; // Obtener el rol
 
-            if (req.user.rol === 'CLIENTE') {
-                filtro.cliente = req.user.id;
-            }
-
-            const resultado = await Ticket.find(filtro)
-                .populate('cliente', 'username email rol')
-                .sort({ createdAt: -1 });
-
-            return res.status(200).json({
-                mensaje: 'Tickets encontrados.',
-                total: resultado.length,
-                resultados: resultado
-            });
-            
-        } catch (error) {
-            console.error('Fallo al buscar los tickets:', error);
-            return res.status(500).json({ error: 'Error interno del servidor al buscar los tickets.' });
+        if (rolActual === 'CLIENTE') {
+            filtro.cliente = req.user.id; // Si es cliente, filtra por tickets de ese CLIENTE
+        } else if (rolActual === 'EMPLEADO') {
+            filtro.empleado = req.user.id; // Si es empleado, filtra por tickets asignados a ese EMPLEADO
         }
-    };
+        // Si es ADMINISTRADOR, filtro se queda vacío ({}) para traer todos los tickets
+
+        const ticketsObtenidos = await Ticket.find(filtro)
+            .populate('cliente', 'username email')
+            .populate('empleado', 'username email')
+            .sort({ createdAt: -1 });
+
+        return res.status(200).json({ // Muestra todos los tickets encontrados
+            mensaje: 'Tickets encontrados.',
+            total: ticketsObtenidos.length,
+            resultados: ticketsObtenidos
+        });
+    } catch (error) {
+        console.error('Error findAll tickets:', error);
+        return res.status(500).json({ error: error.message });
+    }
+}
 
 // Buscar ticket por ID
     async findByIdTicket(req, res) {
-        try {
-            const { id } = req.params;
-            const emailActual = req.user.email;
-            const rolActual = req.user.rol;
-            console.log(id);
-            console.log(req.user.rol)
-            if(!id){
-                return res.status(400).json({error: "Ticket no es valido."})
-            }
+    try {
+        const { id } = req.params;
+        const rolActual = req.user.rol;
 
-            const ticketResultado = await Ticket.findOne({idTicket: id});
-       
-            if (!ticketResultado) {
-                return res.status(404).json({ error: 'Ticket no encontrado.' });
+        const tieneAccesoATicket = (ticket, usuario) => {
+            const userId = String(usuario?._id || usuario?.id || "");
+            if (rolActual === "ADMINISTRADOR") return true;
+            if (rolActual === "CLIENTE") {
+                return Boolean(userId) && String(ticket.cliente) === userId;
             }
-            
-            if(ticketResultado.email === emailActual || rolActual === "ADMINISTRADOR") {
-                return res.status(200).json({
-                mensaje: 'Ticket encontrado.',
-                datos: ticketResultado
-                });
-            }                
-                
-            return res.status(403).json({ error: 'No tienes permiso para ver este ticket.' });
-            
-        } catch (error) {
-            console.error('Fallo al buscar el ticket por ID:', error);
-            return res.status(500).json({ error: 'Error interno del servidor al buscar el ticket.' });
+            if (rolActual === "EMPLEADO") {
+                return Boolean(userId) && ticket.empleado && String(ticket.empleado) === userId;
+            }
+            return false;
+        };
+
+        if (!id) {
+            return res.status(400).json({ error: "Ticket no es valido." });
         }
-    };
+
+        const ticketResultado = await Ticket.findOne({ idTicket: id });
+
+        if (!ticketResultado) {
+            return res.status(404).json({ error: "Ticket no encontrado." });
+        }
+
+        if (tieneAccesoATicket(ticketResultado, req.user)) {
+            return res.status(200).json({
+                mensaje: "Ticket encontrado.",
+                datos: ticketResultado,
+            });
+        }
+
+        return res.status(403).json({ error: "No tienes permiso para ver este ticket." });
+    } catch (error) {
+        console.error("Fallo al buscar el ticket por ID:", error);
+        return res.status(500).json({ error: "Error interno del servidor al buscar el ticket." });
+    }
+}
 
 // Añadir mensaje a un ticket
     async addMessage(req, res)  {
         try {
            
             const { idTicket, text } = req.body;
-            console.log(req.body);
-            const emailActual = req.user.email;
             const rolActual = req.user.rol;
+
+            const tieneAccesoATicket = (ticket, usuario) => {
+                const userId = String(usuario._id);
+                if (rolActual === "ADMINISTRADOR") return true;
+                if (rolActual === "CLIENTE") return String(ticket.cliente) === userId;
+                if (rolActual === "EMPLEADO") return ticket.empleado && String(ticket.empleado) === userId;
+                return false;
+            };
 
             if(!idTicket){
                 return res.status(400).json({error: "Ticket no es valido."})
@@ -164,7 +176,7 @@ class TicketController{
                 return res.status(404).json({ error: 'Ticket no encontrado.' });
             }
             
-            if(ticketResultado.email === emailActual || rolActual === "ADMINISTRADOR") {
+            if(tieneAccesoATicket === true) {
                 ticketResultado.messages.push({
                     sender: req.user.id,
                     senderRole: req.user.rol,
@@ -184,49 +196,6 @@ class TicketController{
         }
     };
 
-// Filtro combinado por query params
-    async filtrarTickets(req, res) {
-        try {
-            const filtro = {};
-
-            if (req.user.rol === 'CLIENTE') {
-                filtro.cliente = req.user.id;
-            }
-
-            if (req.query.status) {
-                const estado = req.query.status.toUpperCase();
-                if (!ESTADOS_VALIDOS.includes(estado)) {
-                    return res.status(400).json({ error: 'El estado indicado no es válido.' });
-                }
-                filtro.status = estado;
-            }
-
-            if (req.query.priority) {
-                const prioridad = req.query.priority.toUpperCase();
-                if (!PRIORIDADES_VALIDAS.includes(prioridad)) {
-                    return res.status(400).json({ error: 'La prioridad indicada no es válida.' });
-                }
-                filtro.priority = prioridad;
-            }
-
-            if (req.query.category) {
-                filtro.category = new RegExp(req.query.category, 'i');
-            }
-
-            const resultado = await Ticket.find(filtro)
-                .populate('cliente', 'username email rol')
-                .sort({ createdAt: -1 });
-
-            return res.status(200).json({
-                mensaje: 'Tickets encontrados con los filtros indicados.',
-                total: resultado.length,
-                resultados: resultado
-            });
-        } catch (error) {
-            console.error('Fallo al filtrar los tickets:', error);
-            return res.status(500).json({ error: 'Error interno del servidor al filtrar los tickets.' });
-        }
-    };
 
 // Actualizar estado y/o prioridad
     async actualizarTicket(req, res) {
@@ -235,12 +204,20 @@ class TicketController{
             const { idTicket, status, priority } = req.body;
             const rolActual = req.user.rol;
 
+            const tieneAccesoATicket = (ticket, usuario) => {
+                const userId = String(usuario._id);
+                if (rolActual === "ADMINISTRADOR") return true;
+                if (rolActual === "CLIENTE") return String(ticket.cliente) === userId;
+                if (rolActual === "EMPLEADO") return ticket.empleado && String(ticket.empleado) === userId;
+                return false;
+            };
+
             if(!idTicket){
                 return res.status(400).json({error: "Ticket no es valido."})
             }
 
 
-            if (priority !== undefined && rolActual !== 'ADMINISTRADOR') {
+            if (priority !== undefined && tieneAccesoATicket === true) {
                 return res.status(403).json({
                     error: 'Solo un ADMINISTRADOR puede cambiar la prioridad del ticket.'
                 });

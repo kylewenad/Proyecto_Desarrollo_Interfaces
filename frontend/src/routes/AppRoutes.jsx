@@ -10,6 +10,7 @@ import Profile from '../pages/Profile';
 import Pedidos from '../pages/Pedidos';
 import Carrito from '../pages/Cart';
 import Admin from '../pages/Admin';
+import Empleado from '../pages/Empleado';
 
 export default function AppRoutes() {
   return (
@@ -28,6 +29,7 @@ export default function AppRoutes() {
           <Route path="/Carrito" element={<Carrito/>}/>
 
           <Route path="/Admin" element={<Admin/>}/>
+          <Route path="/Empleado" element={<Empleado/>}/>
       </Routes>
     </>
   )

@@ -57,6 +57,41 @@ control de roles y gestión de pedidos.
 * **`pedidos`:** referencia a `usuario` (cliente), array de `productos` (`producto`, `talla`, `cantidad`, `precioUnitario`), `total`, `estado` (`PENDIENTE`, `PAGADO`, `ENVIADO`, `CANCELADO`) y `createdAt`.
 * **`tickets`:** `idTicket`, referencia al `cliente` creador, `agente` asignado (si aplica), `category`, `subject`, `status`, `priority`, historial de `messages` (autor/rol, texto y fecha) y marcas de tiempo.
 
+## Base de datos: relaciones
+
+		+-----------------------+          1 : N          +-----------------------+
+	|        USUARIO        |------------------------>|        PEDIDO         |
+	|-----------------------|  usuario (ObjectId ref) |-----------------------|
+	| _id (ObjectId, PK)    |                         | _id (ObjectId, PK)    |
+	| username (String, UQ) |                         | usuario (ObjectId)    |
+	| email (String, UQ)    |                         | productos[] (Emb.)    |
+	| password (String)     |                         |   ├─ producto (ID/Ref)|
+	| rol (Enum)            |                         |   ├─ talla (String)   |
+	| createdAt / updatedAt |                         |   ├─ cantidad (Number)|
+	+-----------------------+                         |   └─ precioUnitario   |
+			|         ^                               | total (Number)        |
+			|         |                               | estado (Enum)         |
+		1:N |         | N:1 (opcional)                | createdAt / updatedAt |
+	(cliente)|        | (empleado)                    +-----------------------+
+			v         |                                           |
+	+-----------------------+                                     | N : M (vía array
+	|        TICKET         |                                     | 	productos[])
+	|-----------------------|                                     v
+	| _id (ObjectId, PK)    |                         +-----------------------+
+	| idTicket (String, UQ) |                         |       PRODUCTO        |
+	| cliente (ObjectId)    |                         |-----------------------|
+	| empleado (ObjectId?)  |                         | _id (Number/ObjectId) |
+	| category (String)     |                         | nombre (String)       |
+	| subject (String)      |                         | precio (Number)       |
+	| status (Enum)         |                         | ...                   |
+	| priority (Enum)       |                         +-----------------------+
+	| messages[] (Emb.)     |
+	|   ├─ senderRole (Str) |
+	|   ├─ text (String)    |
+	|   └─ createdAt (Date) |
+	| createdAt / updatedAt |
+	+-----------------------+
+
 ## Requisitos
 
     - Node.js instalado. Comprobación: 'node v-', 'npm -v'.
@@ -78,37 +113,69 @@ control de roles y gestión de pedidos.
         npx nodemon
 
 # Credenciales ficticias de prueba
-(Usuarios de ejemplo creados previamente en la base de datos para pruebas y defensa; no se usan contraseñas compartidas ni datos sensibles reales).
 
-	Cliente: cliente.demo@ejemplo.test / ClienteDemo#2026
-	Administrador: admin.demo@ejemplo.test / AdminDemo#2026
-
-
-## Prueba / Escenario	Pasos resumidos	Resultado esperado	Resultado obtenido
-
-	01	Registro de cliente	Registrar un usuario nuevo desde el formulario público
-	    Se crea el usuario con contraseña hasheada y rol CLIENTE	
-	    OK — Usuario creado con rol CLIENTE
-	
-	02	Apertura y consulta de ticket	Iniciar sesión como cliente, crear un ticket y recargar la lista
-	    El ticket se guarda con estado inicial ABIERTO y aparece en sus tickets
-	    OK — Ticket persistido y visible
-	
-	03	Respuesta y cambio de estado (ADMINISTRADOR)
-	    Entrar como Administrador, responder el ticket y cambiar estado/prioridad
-	    Se guarda la respuesta con autor/fecha y el cliente ve el historial actualizado
-	    OK — Historial y estado actualizados
+	{
+		"username": "admin",
+		"email": "admin@zapstep.com",
+		"password": "admin123"
+	}
 		
-	04	Acceso denegado a ticket ajeno
-	    Con sesión de Cliente A, intentar consultar o modificar un ticket de Cliente B
-	    El backend deniega la operación (403 / 401)	OK — Acceso bloqueado por el servidor
-		
-	05	Acceso denegado a rutas de administración
-	    Con sesión de Cliente, intentar acceder al panel o endpoints de administrador
-	    El backend rechaza la petición por falta de permisos	OK — Petición rechazada (403)
-		
-	06	CRUD temático y diseño responsive
-	    Crear, editar y eliminar/desactivar un producto;
-	    probar filtros en vista móvil
-	    Los cambios persisten en MongoDB y la interfaz se adapta sin cortes	
-	    OK — CRUD y responsive verificados
+	{
+    	"username": "empleado_demo",
+    	"email": "empleado@tienda.test",
+    	"password": "Empleado1234!",
+	}
+
+	{ 
+    	"username": "cliente_prueba",
+    	"email": "cliente1@tienda.test",
+    	"password": "Cliente1234!",
+	}
+
+## ID	Módulo / Funcionalidad	Precondiciones y Datos de Entrada	Pasos de Ejecución	Resultado Esperado	Resultado Obtenido
+
+	CP-01	Autenticación y JWT (POST /api/user/login)	Usuario registrado en MongoDB.	
+		1. Introducir credenciales de acceso.
+		2. Pulsar Iniciar sesión.
+
+		Respuesta 200 OK con token JWT y datos del usuario; sesión guardada en localStorage.
+		Respuesta 200 OK con token JWT y acceso al panel de administración; sesión mantenida tras F5.
+
+	CP-02	Control de acceso por rol (GET /api/user)
+		Sesión iniciada con rol "CLIENTE" (cliente1@tienda.test) y token activo.
+		1. Consultar GET /api/user con Authorization: Bearer <token_cliente>.
+		El backend rechaza la petición por falta de permisos de administrador (400/403) sin exponer usuarios.
+		Respuesta HTTP 400 con { "error": "Debes ser administrador." }.
+
+	CP-03	Cambio de rol de usuario (PATCH /api/user/:id/rol)
+		Sesión de "ADMINISTRADOR". Usuario cliente_prueba (rol: "CLIENTE") → nuevo rol "EMPLEADO".	
+		1. Seleccionar "EMPLEADO" en la tarjeta del usuario.
+		2. Pulsar Guardar rol y recargar (F5).
+
+		Respuesta 200 OK y persistencia del rol "EMPLEADO" en MongoDB tras recargar.
+		Respuesta 200 OK, aviso de actualización y rol persistido en MongoDB tras F5.
+
+	CP-04	Eliminación de usuario (DELETE /api/user/eliminarUsuario)
+		Sesión de "ADMINISTRADOR". Usuario temporal usuario_borrar y cuenta propia admin_demo.	
+		1. Eliminar usuario_borrar confirmando el diálogo.
+		2. Revisar el botón de eliminar en admin_demo.
+
+		usuario_borrar se elimina (200 OK) de la vista y de MongoDB;
+		la cuenta propia queda bloqueada (400 / botón deshabilitado).
+		usuario_borrar eliminado con 200 OK y borrado de MongoDB; autoeliminación bloqueada.
+
+	CP-05	Gestión de consultas / tickets (GET /api/tickets/, /agregarMensaje, /modificarTicket)
+		Sesión de "ADMINISTRADOR" con tickets en MongoDB. Mensaje: "Hemos revisado tu consulta.", estado "RESUELTO", prioridad "ALTA".	
+		1. Cargar Gestión de consultas en Admin.jsx.
+		2. Responder al ticket y guardar cambios de estado/prioridad.
+
+		GET /api/tickets/ devuelve 200 OK con los tickets (sin filtro vacío admin: "" ni error strictPopulate);
+		mensaje y estado/prioridad quedan guardados en MongoDB.
+
+	CP-06	Gestión de pedidos (POST /api/pedidos/actualizarEstado/:idPedido)
+		Sesión de "ADMINISTRADOR". Pedido en "PENDIENTE" → nuevo estado "ENVIADO".	
+		1. Seleccionar "ENVIADO" en el pedido.
+		2. Pulsar Guardar estado y recargar (F5).
+
+		Respuesta 200 OK, confirmación en pantalla y estado "ENVIADO" guardado en MongoDB.
+		Respuesta 200 OK y estado "ENVIADO" persistido en pantalla y base de datos tras F5.
