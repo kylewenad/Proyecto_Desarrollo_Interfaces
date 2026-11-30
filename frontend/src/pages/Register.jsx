@@ -1,5 +1,6 @@
-import { useState } from 'react'; 
+import { useState } from 'react';
 import { apiPost } from '../services/api';
+import { ENDPOINTS } from '../services/enpoints';
 import '../styles/components/form.css';
 
 export default function Register(){ 
@@ -11,7 +12,7 @@ const [ok,setOk] = useState(false); // esto cuando creamos la cuenta se volvera 
 
 const onSubmit = async (e)=>{  //enviar formulario
   e.preventDefault(); 
-  await apiPost('/crearUsuario', { username, email, password }); 
+  await apiPost(ENDPOINTS.users.create, { username, email, password }); 
   setOk(true); //cambiamos estado a true
 };return (
     <>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import { ENDPOINTS } from "../services/enpoints";
 import "../styles/pedidos.css";
 
 export default function Pedidos() {
@@ -30,7 +31,7 @@ export default function Pedidos() {
 
       try {
 
-        const res = await fetch("/api/pedidos", {
+        const res = await fetch(ENDPOINTS.pedidos.list, {
           headers: {
             Authorization: `Bearer ${authToken}`,
           },
