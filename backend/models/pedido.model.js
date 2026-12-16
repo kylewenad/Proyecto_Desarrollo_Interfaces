@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { castObject } = require('./user.model');
+
 
 const pedidoSchema = new mongoose.Schema({
     _id: {

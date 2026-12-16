@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import { ENDPOINTS } from "../services/enpoints";
 import "../styles/contact.css";
 
 export default function Contact() {
@@ -32,7 +33,7 @@ export default function Contact() {
   setErrorTickets("");
 
   try {
-      const res = await fetch("/api/tickets", {
+      const res = await fetch(ENDPOINTS.tickets.list, {
         headers: {
           Authorization: `Bearer ${authToken}`,
         },
@@ -81,7 +82,7 @@ export default function Contact() {
 
     setLoading(true);
     try {
-      const res = await fetch("/api/tickets/crearTicket", {
+      const res = await fetch( ENDPOINTS.tickets.create, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -123,7 +124,7 @@ export default function Contact() {
     setErrorTickets("");
     setEnviandoMensaje((prev) => ({ ...prev, [idTicket]: true }));
     try {
-      const res = await fetch("/api/tickets/agregarMensaje", {
+      const res = await fetch(ENDPOINTS.tickets.addMessage, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

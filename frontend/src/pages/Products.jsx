@@ -1,6 +1,7 @@
 import '../styles/products.css'
 import { useEffect, useState } from "react";
 import { useAuth} from "../context/AuthContext";
+import { ENDPOINTS } from "../services/enpoints"
 
 import businessClassic from '../assets/buissnescls.jpg'
 import runningMax from '../assets/running_max.jpg'
@@ -29,31 +30,31 @@ import sk from '../assets/sk2.jpg'
 import snju from '../assets/snju.avif'
 
 const IMAGENES_POR_ID = {
-  1: businessClassic,
-  2: runningMax,
-  3: casualStreet,
-  4: sportsRunner,
-  5: botaTrenk,
-  6: SneakerWhite,
-  7: UrbanLeather,
-  8: MocasinPr,
-  9: UrbanAdventure,
-  10: ClassicBrown,
-  11: EleganceH,
-  12: CasualC,
-  13: SportsW,
-  14: BotaF,
-  15: sanSummer,
-  16: snw,
-  17: clblack,
-  18: offmu,
-  19: runkblue,
-  20: rrosa,
-  21: snju,
-  22: sk,
-  23: sank,
-  24: botak,
-  25: urbanG,
+  1: runkblue,
+  2: rrosa,
+  3: snju,
+  4: sk,
+  5: botak,
+  6: sank,
+  7: urbanG,
+  8: EleganceH,
+  9: CasualC,
+  10: SportsW,
+  11: BotaF,
+  12: sanSummer,
+  13: snw,
+  14: clblack,
+  15: offmu,
+  16: runningMax,
+  17: businessClassic,
+  18: casualStreet,
+  19: sportsRunner,
+  20: botaTrenk,
+  21: SneakerWhite,
+  22: UrbanLeather,
+  23: MocasinPr,
+  24: UrbanAdventure,
+  25: ClassicBrown,
 };
 
 export default function Products(){
@@ -66,7 +67,7 @@ export default function Products(){
     useEffect(() => {
     const cargarProductos = async () => {
       try {
-        const res = await fetch("/api/productos");
+        const res = await fetch(ENDPOINTS.productos.list);
         const data = await res.json().catch(() => ({}));
 
         if (!res.ok) {

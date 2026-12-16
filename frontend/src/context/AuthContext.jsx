@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import { apiPost } from "../services/api";
+import { ENDPOINTS } from '../services/enpoints';
 
 const AuthContext = createContext();//Creamos un contexto
 
@@ -24,7 +25,7 @@ export function AuthProvider({ children }) {//contendor que proporciona los dato
 
   const login = async (email, password) => {
     try {
-      const data = await apiPost("/api/user/login", { email, password });//función que realiza petición POST a nuestra API
+      const data = await apiPost(ENDPOINTS.users.login, { email, password });//función que realiza petición POST a nuestra API
 
       if (!data?.usuario || !data?.token) {//comprobamos si no existe el usuario o el token
         return false;//no se inicia sesion

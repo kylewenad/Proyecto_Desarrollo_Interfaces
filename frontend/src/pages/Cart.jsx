@@ -2,6 +2,7 @@ import '../styles/cart.css'
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { ENDPOINTS } from "../services/enpoints";
 
 export default function Cart() {
   const navigate = useNavigate();
@@ -98,7 +99,7 @@ export default function Cart() {
 
     setPagando(true);
     try {
-      const res = await fetch("/api/pedidos/crearPedido", {
+      const res = await fetch(ENDPOINTS.pedidos.create, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
